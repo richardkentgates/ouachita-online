@@ -7,6 +7,11 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+
+## [2.0.1] - 2026-12-08
+
+### Changed
+- Auto-incremented version from 2.0.0 to 2.0.1
 ## [2.0.0] - 2026-12-08
 
 ### Changed
