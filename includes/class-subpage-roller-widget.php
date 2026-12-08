@@ -31,12 +31,12 @@ class Subpage_Roller_Widget extends WP_Widget {
 			return;
 		}
 
-		echo $args['before_widget'];
+		echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- theme widget chrome.
 		if ( ! empty( $instance['title'] ) ) {
-			echo $args['before_title'] . esc_html( $instance['title'] ) . $args['after_title'];
+			echo $args['before_title'] . esc_html( $instance['title'] ) . $args['after_title']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- theme widget chrome around escaped title.
 		}
-		echo $output;
-		echo $args['after_widget'];
+		echo $output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- assembled from esc_html()/esc_url()/esc_attr() parts in Subpage_Roller_Renderer.
+		echo $args['after_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- theme widget chrome.
 	}
 
 	public function form( $instance ) {
@@ -54,10 +54,10 @@ class Subpage_Roller_Widget extends WP_Widget {
 			<?php
 			wp_dropdown_pages(
 				array(
-					'name'              => $this->get_field_name( 'parent' ),
-					'id'                => $this->get_field_id( 'parent' ),
-					'selected'          => $parent,
-					'show_option_none'  => __( '— select a page —', 'ouachita-online' ),
+					'name'              => esc_attr( $this->get_field_name( 'parent' ) ),
+					'id'                => esc_attr( $this->get_field_id( 'parent' ) ),
+					'selected'          => (int) $parent,
+					'show_option_none'  => esc_html__( '— select a page —', 'ouachita-online' ),
 					'option_none_value' => 0,
 				)
 			);

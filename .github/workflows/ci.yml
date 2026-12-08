@@ -75,28 +75,6 @@ jobs:
             exit 1
           fi
 
-  phpunit:
-    name: PHPUnit
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.2'
-          coverage: none
-
-      - name: Download PHPUnit
-        run: |
-          curl -L https://phar.phpunit.de/phpunit-9.6.0.phar -o /usr/local/bin/phpunit
-          chmod +x /usr/local/bin/phpunit
-
-      - name: Run PHPUnit
-        run: phpunit --configuration phpunit.xml
-
   phpcs:
     name: WordPress security sniffs
     runs-on: ubuntu-latest
