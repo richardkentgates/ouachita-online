@@ -21,6 +21,9 @@ define( 'OUA_ONLINE_URL', plugin_dir_url( __FILE__ ) );
 require_once OUA_ONLINE_PATH . 'includes/class-subpage-roller-renderer.php';
 require_once OUA_ONLINE_PATH . 'includes/class-subpage-roller-widget.php';
 require_once OUA_ONLINE_PATH . 'includes/class-oua-settings.php';
+require_once OUA_ONLINE_PATH . 'includes/class-oua-updater.php';
+
+OUA_Updater::init();
 
 add_action( 'widgets_init', static function () {
 	register_widget( 'Subpage_Roller_Widget' );
