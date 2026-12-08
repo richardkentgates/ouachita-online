@@ -190,6 +190,44 @@ jobs:
             ouachita-online-v${{ steps.version.outputs.version }}.zip.sha256
           generate_release_notes: true
 
+
+      - name: Deploy to apt server
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          APT_HOST: ${{ secrets.DEPLOY_HOST }}
+          APT_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "${SSH_PRIVATE_KEY}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no \
+            "${GITHUB_WORKSPACE}/ouachita-online-v${{ steps.version.outputs.version }}.zip" \
+            "${APT_USER}@${APT_HOST}:/tmp/oua-latest.zip"
+
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no \
+            "${APT_USER}@${APT_HOST}" \
+            "sudo mkdir -p /var/www/html/ouachita-online && sudo chown -R ${APT_USER}:${APT_USER} /var/www/html/ouachita-online && mv /tmp/oua-latest.zip /var/www/html/ouachita-online/ouachita-online-latest.zip && printf '%s\n' '{\"version\":\"${{ steps.version.outputs.version }}\",\"requires\":{\"php\":\"8.0\",\"wordpress\":\"6.0\"},\"download_url\":\"https://apt.richardkentgates.com/ouachita-online/ouachita-online-latest.zip\"}' > /var/www/html/ouachita-online/metadata.json"
+
+          echo "Deployed plugin v${{ steps.version.outputs.version }} to apt server"
+
+      - name: Validate deployed metadata
+        run: |
+          sleep 5
+          METADATA_URL="https://apt.richardkentgates.com/ouachita-online/metadata.json"
+          METADATA=$(curl -sf "$METADATA_URL" 2>/dev/null)
+          if [ -z "$METADATA" ]; then
+            echo "ERROR: Could not fetch metadata.json from $METADATA_URL"
+            exit 1
+          fi
+          VERSION=$(echo "$METADATA" | jq -r '.version // empty')
+          DL=$(echo "$METADATA" | jq -r '.download_url // empty')
+          if [ -z "$VERSION" ] || [ -z "$DL" ]; then
+            echo "ERROR: metadata.json is missing required fields"
+            exit 1
+          fi
+          echo "metadata.json valid: version=$VERSION"
+
       - name: Summary
         if: steps.check.outputs.exists == 'false'
         run: |
