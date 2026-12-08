@@ -9,9 +9,14 @@ the separate **MetaManager Local Business** add-on — never re-add them here.
 ## Repo & distribution
 
 - Repo: `richardkentgates/ouachita-online` (public)
-- **`main` only — manual install** (release zip → Plugins → Add New). NOT on
-  apt. No CI/CD workflows (`GITHUB-ACTIONS-RULES.md` promotion flow does not
-  apply).
+- **Branches: `dev` → `test` → `main`** with the standard promotion flow
+  (`gh workflow run "Promote to Test" --ref dev`, then
+  `gh workflow run "Promote to Main" --ref test`) — same rules as the rest of
+  the suite (`GITHUB-ACTIONS-RULES.md`; CI auto-bumps the version on every
+  dev push; pinned check-ci gates; never merge branches manually).
+- **Distribution:** the Promote to Main workflow tags the release and builds
+  the install zip (GitHub Releases) — installed manually via Plugins → Add
+  New. NOT on apt.
 - Site of record for Ouachita: `OUACHITA-STANDARDS.md` (workspace root).
 
 ## Conventions
@@ -33,5 +38,6 @@ MetaManager Button Styles page).
 
 ## Versioning
 
-Semantic versioning; bump `OUA_ONLINE_VERSION` and the plugin header
-together. Never re-tag broken releases — fix and bump.
+CI auto-bumps the patch version on every dev push (plugin header +
+`OUA_ONLINE_VERSION` + `CHANGELOG.md`) — never edit versions manually. Never
+re-tag broken releases — fix on dev and promote again.

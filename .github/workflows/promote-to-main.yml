@@ -1,0 +1,204 @@
+name: Promote to Main
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  validate:
+    name: Validate Source Branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check source branch
+        env:
+          HEAD: ${{ github.ref_name }}
+        run: |
+          if [[ "$HEAD" != "test" ]]; then
+            echo "::error::This workflow can only be run from the test branch. Current branch: $HEAD"
+            exit 1
+          fi
+          echo "Promotion path valid: test -> main"
+
+  check-ci:
+    name: Verify CI Passed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check CI status for the dev tree
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          git fetch origin dev
+          DEV_SHA=$(git rev-parse origin/dev)
+          echo "dev HEAD: $DEV_SHA"
+
+          LATEST_RUN=$(gh run list --repo ${{ github.repository }} \
+            --workflow "ci.yml" \
+            --branch "dev" \
+            --limit 1 \
+            --json status,conclusion,headSha \
+            --jq '.[0]')
+
+          STATUS=$(echo "$LATEST_RUN" | jq -r '.status')
+          CONCLUSION=$(echo "$LATEST_RUN" | jq -r '.conclusion')
+          HEAD_SHA=$(echo "$LATEST_RUN" | jq -r '.headSha')
+          echo "latest dev CI: status=${STATUS} conclusion=${CONCLUSION} head=${HEAD_SHA}"
+
+          # Pin the gate to the exact tree being promoted (accept dev HEAD
+          # or its parent — the CI bot's version bump sits on top of the
+          # tested push). If no green pinned run exists, CAUSE one and wait:
+          # tests are never skipped.
+          PARENT_SHA=$(git rev-parse "$DEV_SHA^1" 2>/dev/null || echo none)
+          pinned() { [[ "$HEAD_SHA" == "$DEV_SHA" || "$HEAD_SHA" == "$PARENT_SHA" ]]; }
+
+          if [[ "$STATUS" == "completed" ]] && pinned; then
+            : # green run already covers the tree
+          else
+            # A run in flight for the tree: wait for it. Dispatch only when
+            # nothing covers the tree — and never rely on dispatch while a
+            # run exists (GITHUB_TOKEN may be unable to dispatch: 403).
+            if [[ "$STATUS" == "in_progress" || "$STATUS" == "queued" ]] && pinned; then
+              echo "CI in flight for the dev tree — waiting for it..."
+            else
+              echo "No CI run for the dev tree ($DEV_SHA) — dispatching CI..."
+              if ! gh workflow run "Dev CI — Lint & Version Bump" --ref dev; then
+                echo "::error::Cannot dispatch CI (token permissions). Trigger the CI workflow manually, then re-run this promotion."
+                exit 1
+              fi
+            fi
+            for i in $(seq 1 40); do
+              sleep 15
+              LATEST_RUN=$(gh run list --repo ${{ github.repository }} \
+                --workflow "ci.yml" \
+                --branch "dev" \
+                --limit 1 \
+                --json status,conclusion,headSha \
+                --jq '.[0]')
+              STATUS=$(echo "$LATEST_RUN" | jq -r '.status')
+              CONCLUSION=$(echo "$LATEST_RUN" | jq -r '.conclusion')
+              HEAD_SHA=$(echo "$LATEST_RUN" | jq -r '.headSha')
+              echo "  wait $i: status=${STATUS} head=${HEAD_SHA}"
+              if [[ "$STATUS" == "completed" ]] && pinned; then
+                break
+              fi
+            done
+          fi
+
+          if [[ "$STATUS" != "completed" ]]; then
+            echo "::error::CI is still running (status=${STATUS}). Wait for it to complete before promoting."
+            exit 1
+          fi
+
+          if [[ "$CONCLUSION" != "success" ]]; then
+            echo "::error::CI failed (conclusion=${CONCLUSION}). Fix the issues on dev before promoting."
+            exit 1
+          fi
+
+          if [[ "$HEAD_SHA" != "$DEV_SHA" && "$HEAD_SHA" != "$PARENT_SHA" ]]; then
+            echo "::error::Green CI is for a different tree (head=${HEAD_SHA}, dev=${DEV_SHA})."
+            exit 1
+          fi
+
+
+          # Promote to Main only ships what test actually contains —
+          # dispatching early would ship stale.
+          git fetch origin test
+          if ! git diff --quiet origin/test origin/dev; then
+            echo "::error::test does not contain dev — promote to test first (or wait for it to finish)."
+            git diff --stat origin/test origin/dev | head -20
+            exit 1
+          fi
+
+          echo "CI passed for the promoted tree and test contains dev. Proceeding with promotion."
+
+  promote:
+    name: Merge, Tag & Release
+    runs-on: ubuntu-latest
+    needs: [validate, check-ci]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge test into main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin
+          git merge origin/test --no-edit -X theirs
+
+      - name: Push main
+        run: git push origin main
+
+      - name: Get version
+        id: version
+        run: |
+          VERSION=$(grep -oP "Version:\s*\K[0-9.]+" ouachita-online.php | head -1)
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+
+      - name: Check if tag exists
+        id: check
+        run: |
+          if git rev-parse "v${{ steps.version.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build zip
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          mkdir -p /tmp/build/ouachita-online
+          cp -r . /tmp/build/ouachita-online/
+          rm -rf /tmp/build/ouachita-online/.git \
+                 /tmp/build/ouachita-online/tests \
+                 /tmp/build/ouachita-online/vendor \
+                 /tmp/build/ouachita-online/.github \
+                 /tmp/build/ouachita-online/.gitignore \
+                 /tmp/build/ouachita-online/*.zip
+          cd /tmp/build
+          zip -r "$GITHUB_WORKSPACE/ouachita-online-v${{ steps.version.outputs.version }}.zip" ouachita-online/
+
+      - name: Generate checksum
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          sha256sum "ouachita-online-v${{ steps.version.outputs.version }}.zip" > "ouachita-online-v${{ steps.version.outputs.version }}.zip.sha256"
+
+      - name: Create tag
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          git tag -a "v${{ steps.version.outputs.version }}" -m "Release v${{ steps.version.outputs.version }}"
+          git push origin "v${{ steps.version.outputs.version }}"
+
+      - name: Create GitHub release
+        if: steps.check.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v${{ steps.version.outputs.version }}"
+          name: "v${{ steps.version.outputs.version }}"
+          files: |
+            ouachita-online-v${{ steps.version.outputs.version }}.zip
+            ouachita-online-v${{ steps.version.outputs.version }}.zip.sha256
+          generate_release_notes: true
+
+      - name: Summary
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          echo ""
+          echo "═══════════════════════════════════════════════════════════════"
+          echo "  Release v${{ steps.version.outputs.version }} complete"
+          echo "═══════════════════════════════════════════════════════════════"
+          echo ""
+          echo "  ✓ Merged test → main"
+          echo "  ✓ Tagged v${{ steps.version.outputs.version }}"
+          echo "  ✓ GitHub release created with zip + checksum"
+          echo ""

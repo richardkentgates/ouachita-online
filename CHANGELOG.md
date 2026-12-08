@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to Ouachita Online are documented here.
+
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+Versioning follows [Semantic Versioning](https://semver.org/).
+
+---
+
+## [2.0.0] - 2026-12-08
+
+### Changed
+- BREAKING: the local business directory (industry CPTs, listing schema, downloads) moved to the separate MetaManager Local Business add-on. This plugin is the Subpage Roller only.
+
+### Added
+- Slide buttons obey the MetaManager Button Styles settings (honored from saved settings even without MetaManager; built-in defaults otherwise)
+
+## [1.1.0] - 2026-12-08
+
+### Added
+- Directory: 11 industry CPTs, Listing Details metabox, LocalBusiness schema, downloads, templates (moved to the add-on in 2.0.0)
+- MetaManager Button Styles / MM Archives settings integration with graceful fallback
+
+## [1.0.0] - 2026-12-07
+
+### Added
+- Initial release: Subpage Roller widget + `[subpage_roller]` shortcode (from the former subpage-roller plugin)
