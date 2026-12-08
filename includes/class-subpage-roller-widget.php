@@ -31,12 +31,12 @@ class Subpage_Roller_Widget extends WP_Widget {
 			return;
 		}
 
-		echo $args['before_widget'];
+		echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- theme widget chrome.
 		if ( ! empty( $instance['title'] ) ) {
-			echo $args['before_title'] . esc_html( $instance['title'] ) . $args['after_title'];
+			echo $args['before_title'] . esc_html( $instance['title'] ) . $args['after_title']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- theme widget chrome around escaped title.
 		}
-		echo $output;
-		echo $args['after_widget'];
+		echo $output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- assembled from esc_html()/esc_url()/esc_attr() parts in Subpage_Roller_Renderer.
+		echo $args['after_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- theme widget chrome.
 	}
 
 	public function form( $instance ) {
@@ -52,7 +52,7 @@ class Subpage_Roller_Widget extends WP_Widget {
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'parent' ) ); ?>"><?php esc_html_e( 'Parent page (its subpages roll):', 'ouachita-online' ); ?></label>
 			<?php
-			wp_dropdown_pages(
+			wp_dropdown_pages( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core function escapes and echoes its own output.
 				array(
 					'name'              => $this->get_field_name( 'parent' ),
 					'id'                => $this->get_field_id( 'parent' ),

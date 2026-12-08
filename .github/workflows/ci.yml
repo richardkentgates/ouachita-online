@@ -75,13 +75,6 @@ jobs:
             exit 1
           fi
 
-  phpunit:
-    name: PHPUnit
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
 
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
