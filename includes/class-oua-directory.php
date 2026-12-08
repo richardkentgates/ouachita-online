@@ -10,9 +10,19 @@ class OUA_Directory {
 		add_action( 'init', array( __CLASS__, 'register_post_types' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'sync_siteorigin_settings' ) );
+		add_action( 'admin_init', array( __CLASS__, 'maybe_flush_rewrites' ) );
 		add_filter( 'siteorigin_panels_post_types', array( __CLASS__, 'add_siteorigin_post_types' ) );
 		add_filter( 'template_include', array( __CLASS__, 'load_template' ) );
 		add_action( 'pre_get_posts', array( __CLASS__, 'order_archives' ) );
+	}
+
+	public static function maybe_flush_rewrites(): void {
+		if ( get_option( 'oua_online_rewrite_flush' ) === OUA_ONLINE_VERSION ) {
+			return;
+		}
+		self::register_post_types();
+		flush_rewrite_rules();
+		update_option( 'oua_online_rewrite_flush', OUA_ONLINE_VERSION );
 	}
 
 	public static function register_post_types(): void {

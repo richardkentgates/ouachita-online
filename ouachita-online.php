@@ -34,6 +34,9 @@ add_action( 'wp_enqueue_scripts', static function () {
 	wp_enqueue_script( 'subpage-roller', OUA_ONLINE_URL . 'assets/roller.js', array(), OUA_ONLINE_VERSION, true );
 	wp_enqueue_style( 'subpage-roller', OUA_ONLINE_URL . 'assets/roller.css', array(), OUA_ONLINE_VERSION );
 	wp_register_style( 'oua-directory', OUA_ONLINE_URL . 'assets/oua-directory.css', array(), OUA_ONLINE_VERSION );
+	if ( is_singular( OUA_Fields::cpt_slugs() ) || is_post_type_archive( OUA_Fields::cpt_slugs() ) ) {
+		wp_enqueue_style( 'oua-directory' );
+	}
 } );
 
 add_shortcode( 'subpage_roller', static function ( $atts ) {
