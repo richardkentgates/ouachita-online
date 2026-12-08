@@ -24,6 +24,110 @@ class OUA_Fields {
 		return class_exists( 'MM_Schema_Types' ) && class_exists( 'MM_Mod_Local' );
 	}
 
+	public const FALLBACK_TYPES = [
+		'General' => [
+			'LocalBusiness'    => 'Local Business (generic)',
+			'Organization'     => 'Organization',
+			'Corporation'      => 'Corporation',
+			'NGO'              => 'Non-Profit / NGO',
+		],
+		'Professional Services' => [
+			'LegalService'           => 'Legal Service',
+			'Attorney'               => 'Attorney / Law Firm',
+			'AccountingService'      => 'Accounting Service / CPA',
+			'FinancialService'       => 'Financial Services',
+			'InsuranceAgency'        => 'Insurance Agency',
+			'RealEstateAgent'        => 'Real Estate Agent',
+			'NotaryService'          => 'Notary Service',
+			'EmploymentAgency'       => 'Employment / Staffing Agency',
+			'ITService'              => 'IT Service / Tech Consulting',
+			'MarketingAgency'        => 'Marketing Agency',
+		],
+		'Medical & Wellness' => [
+			'MedicalBusiness'      => 'Medical Business (generic)',
+			'Dentist'              => 'Dentist',
+			'Physician'            => 'Physician / Doctor',
+			'Optician'             => 'Optician',
+			'Optometrist'          => 'Optometrist',
+			'Pharmacy'             => 'Pharmacy',
+			'AnimalShelter'        => 'Veterinarian / Animal Hospital',
+			'Chiropractor'         => 'Chiropractor',
+			'MassageTherapist'     => 'Massage Therapist',
+			'Therapist'            => 'Therapist / Counselor',
+		],
+		'Home & Construction' => [
+			'HomeAndConstructionBusiness' => 'Home & Construction (generic)',
+			'Electrician'                 => 'Electrician',
+			'GeneralContractor'           => 'General Contractor',
+			'HousePainter'                => 'Painter',
+			'HVACBusiness'                => 'HVAC',
+			'Locksmith'                   => 'Locksmith',
+			'MovingCompany'               => 'Moving Company',
+			'Plumber'                     => 'Plumber',
+			'RoofingContractor'           => 'Roofing Contractor',
+			'LandscapingBusiness'         => 'Landscaping',
+			'HouseCleaning'               => 'House Cleaning / Maid Service',
+		],
+		'Food & Dining' => [
+			'FoodEstablishment'   => 'Food Establishment (generic)',
+			'Bakery'              => 'Bakery',
+			'BarOrPub'            => 'Bar / Pub',
+			'Brewery'             => 'Brewery / Winery',
+			'CafeOrCoffeeShop'    => 'Café / Coffee Shop',
+			'FastFoodRestaurant'  => 'Fast Food',
+			'IceCreamShop'        => 'Ice Cream Shop',
+			'Restaurant'          => 'Restaurant',
+			'FoodTruck'           => 'Food Truck',
+		],
+		'Retail' => [
+			'Store'              => 'Retail Store (generic)',
+			'AutoPartsStore'     => 'Auto Parts Store',
+			'BookStore'          => 'Book Store',
+			'ClothingStore'      => 'Clothing Store',
+			'ConvenienceStore'   => 'Convenience Store',
+			'FlowerShop'         => 'Florist',
+			'FurnitureStore'     => 'Furniture Store',
+			'GroceryStore'       => 'Grocery Store',
+			'HardwareStore'      => 'Hardware Store',
+			'JewelryStore'       => 'Jewelry Store',
+			'PetStore'           => 'Pet Store',
+		],
+		'Automotive' => [
+			'AutoDealer'          => 'Auto Dealer',
+			'AutoBodyShop'        => 'Auto Body Shop',
+			'AutoRepair'          => 'Auto Repair',
+			'AutoWash'            => 'Car Wash',
+		],
+		'Beauty & Personal Care' => [
+			'BeautySalon'     => 'Beauty Salon',
+			'HairSalon'       => 'Hair Salon',
+			'NailSalon'       => 'Nail Salon',
+			'TattooParlor'    => 'Tattoo Parlor',
+			'SpaService'      => 'Spa',
+		],
+		'Education & Fitness' => [
+			'EducationalOrganization' => 'School / Educational Org',
+			'SportsActivityLocation'  => 'Gym / Fitness Center',
+			'DanceSchool'             => 'Dance School',
+			'MusicSchool'             => 'Music School',
+			'TutoringService'         => 'Tutoring Service',
+		],
+		'Lodging & Travel' => [
+			'Hotel'           => 'Hotel',
+			'BedAndBreakfast' => 'Bed & Breakfast',
+			'TouristAttraction' => 'Tourist Attraction',
+			'TravelAgency'    => 'Travel Agency',
+		],
+		'Tourism & Recreation' => [
+			'TourismBusiness'        => 'Tourism Business (generic)',
+			'BoatRental'             => 'Boat Rental',
+			'BoatTour'               => 'Boat Tour',
+			'FishingCharter'         => 'Fishing Charter',
+			'AmusementPark'          => 'Amusement Park',
+			'Museum'                 => 'Museum',
+		],
+	];
+
 	public static function group_for_cpt( string $cpt ): ?string {
 		foreach ( self::GROUPS as $group => $config ) {
 			if ( $config[0] === $cpt ) {
@@ -44,10 +148,7 @@ class OUA_Fields {
 
 	public static function subtype_options( string $group ): array {
 		$options = [ '' => '— LocalBusiness (general) —' ];
-		if ( ! self::metamanager_available() ) {
-			return $options;
-		}
-		$types = MM_Mod_Local::get_business_types();
+		$types   = self::metamanager_available() ? MM_Mod_Local::get_business_types() : self::FALLBACK_TYPES;
 		$members = $types[ $group ] ?? null;
 		if ( null === $members ) {
 			return $options;

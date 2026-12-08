@@ -11,9 +11,59 @@ class OUA_Directory {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'sync_siteorigin_settings' ) );
 		add_action( 'admin_init', array( __CLASS__, 'maybe_flush_rewrites' ) );
+		add_action( 'customize_register', array( __CLASS__, 'customize_register' ), 40 );
 		add_filter( 'siteorigin_panels_post_types', array( __CLASS__, 'add_siteorigin_post_types' ) );
 		add_filter( 'template_include', array( __CLASS__, 'load_template' ) );
 		add_action( 'pre_get_posts', array( __CLASS__, 'order_archives' ) );
+	}
+
+	public static function customize_register( WP_Customize_Manager $wp_customize ): void {
+		$section = 'mm_archives';
+		if ( ! $wp_customize->get_section( $section ) ) {
+			$section = 'oua_archives';
+			$wp_customize->add_section(
+				$section,
+				array(
+					'title'    => 'Directory Archives',
+					'priority' => 35,
+				)
+			);
+		}
+
+		$layouts = array(
+			'menu' => 'Menu Layout',
+			'grid' => 'Grid Layout',
+		);
+
+		foreach ( OUA_Fields::GROUPS as $group => $config ) {
+			list( $slug, $label ) = $config;
+
+			$wp_customize->add_setting(
+				"mm_meta_settings[schema][archive_layouts][{$slug}]",
+				array(
+					'default'           => 'menu',
+					'type'              => 'option',
+					'capability'        => 'manage_options',
+					'sanitize_callback' => array( __CLASS__, 'sanitize_layout' ),
+				)
+			);
+
+			$wp_customize->add_control(
+				"oua_archives_layout_{$slug}",
+				array(
+					'label'       => "{$label} Archive Layout",
+					'section'     => $section,
+					'settings'    => array( 'default' => "mm_meta_settings[schema][archive_layouts][{$slug}]" ),
+					'type'        => 'select',
+					'choices'     => $layouts,
+					'description' => 'Choose how ' . strtolower( $label ) . ' archive pages display their listings.',
+				)
+			);
+		}
+	}
+
+	public static function sanitize_layout( $value ): string {
+		return in_array( $value, array( 'menu', 'grid' ), true ) ? $value : 'menu';
 	}
 
 	public static function maybe_flush_rewrites(): void {

@@ -5,11 +5,18 @@ WordPress plugin for ouachita.online: the local business directory (industry CPT
 ## Requirements
 
 - WordPress 6.0+, PHP 8.0+
-- **MetaManager** (active) — the directory features depend on it: the LocalBusiness subtype taxonomy (`MM_Mod_Local::get_business_types()`) and the schema node builder (`MM_Schema_Types::build_node_additions()`). Without MetaManager an admin notice is shown and the directory features are disabled; the Subpage Roller still works.
+- **MetaManager** (active) — the directory is built to extend it. With MetaManager active the plugin reads and obeys its settings: the **Button Styles** page (label + colors, radius, padding, font, border, shadow, hover) and the **MM Archives** archive layout (Menu / Grid) per industry, and reuses its schema node builder and sitemap machinery.
+
+**Fallback mode (MetaManager not active):** the plugin degrades gracefully instead of failing — listings, CPTs, metaboxes, schema (self-emitted LocalBusiness JSON-LD), downloads, templates and the roller all keep working. Subtype options fall back to a bundled copy of the LocalBusiness taxonomy; button/archive styling falls back to built-in Ouachita-palette defaults (saved MetaManager settings in `mm_meta_settings` / `mm_meta_contact_style` are still honored if present). An admin notice names the mode.
 
 ## Install
 
-Manual install — no apt, no updater. Download the release zip, upload it in Plugins → Add New → Upload Plugin, and activate. The directory CPTs need MetaManager active first (or activate it after; the notice clears).
+Manual install — no apt, no updater. Download the release zip, upload it in Plugins → Add New → Upload Plugin, and activate. MetaManager may be activated before or after; until then the plugin runs in fallback mode.
+
+## Settings integration (MetaManager)
+
+- **Button Styles** (MetaManager admin): the button label (`listing.btn_text`) and full button style (background, text color, radius, padding, font size/weight, border, box shadow, hover) apply to the Subpage Roller buttons, the listing Details download buttons, and the archive "Learn more" links. The archive card links also inherit MetaManager's own generated button CSS when it is active.
+- **MM Archives** (Appearance → Customize): per-industry Menu Layout / Grid Layout for the 11 directory archives. When MetaManager is active the controls join its section (same stored settings keys, `mm_meta_settings[schema][archive_layouts][<cpt>]`); otherwise the plugin registers its own "Directory Archives" section. The roller widget uses its own widget settings.
 
 ## The directory
 
