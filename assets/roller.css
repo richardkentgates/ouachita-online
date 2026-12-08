@@ -1,0 +1,71 @@
+.sr-roller {
+	position: relative;
+	overflow: hidden;
+}
+
+.sr-track {
+	position: relative;
+}
+
+.sr-slide {
+	display: none;
+}
+
+.sr-slide.sr-active {
+	display: block;
+	animation: sr-fade .6s ease;
+}
+
+.sr-roller:not(.sr-initialized) .sr-slide {
+	display: block;
+	margin-bottom: 24px;
+}
+
+.sr-image img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 4px;
+	box-shadow: 1px 1px 4px rgba(43, 34, 28, .18);
+}
+
+.sr-body {
+	padding: 12px 0 0;
+}
+
+.sr-title {
+	margin: 0 0 8px;
+	font-size: 1.15em;
+	line-height: 1.35;
+}
+
+.sr-excerpt {
+	margin: 0 0 14px;
+	font-size: .95em;
+	line-height: 1.6;
+}
+
+.sr-button {
+	display: inline-block;
+	padding: 10px 18px;
+	border-radius: 4px;
+	background: #5e2b32;
+	color: #f4e9d4;
+	text-decoration: none;
+	font-size: .92em;
+	line-height: 1.2;
+	box-shadow: 1px 1px 4px rgba(43, 34, 28, .18);
+}
+
+.sr-button:hover {
+	background: #8f4a2a;
+}
+
+@keyframes sr-fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
