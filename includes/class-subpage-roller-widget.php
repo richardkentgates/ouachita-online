@@ -52,12 +52,12 @@ class Subpage_Roller_Widget extends WP_Widget {
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'parent' ) ); ?>"><?php esc_html_e( 'Parent page (its subpages roll):', 'ouachita-online' ); ?></label>
 			<?php
-			wp_dropdown_pages( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core function escapes and echoes its own output.
+			wp_dropdown_pages(
 				array(
-					'name'              => $this->get_field_name( 'parent' ),
-					'id'                => $this->get_field_id( 'parent' ),
-					'selected'          => $parent,
-					'show_option_none'  => __( '— select a page —', 'ouachita-online' ),
+					'name'              => esc_attr( $this->get_field_name( 'parent' ) ),
+					'id'                => esc_attr( $this->get_field_id( 'parent' ) ),
+					'selected'          => (int) $parent,
+					'show_option_none'  => esc_html__( '— select a page —', 'ouachita-online' ),
 					'option_none_value' => 0,
 				)
 			);
