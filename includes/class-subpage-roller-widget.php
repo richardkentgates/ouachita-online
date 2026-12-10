@@ -12,21 +12,26 @@ class Subpage_Roller_Widget extends WP_Widget {
 			__( 'Subpage Roller', 'ouachita-online' ),
 			array(
 				'classname'   => 'subpage-roller-widget',
-				'description' => __( 'Rolls the subpages of a selected page: image, excerpt, and button per slide.', 'ouachita-online' ),
+				'description' => __( 'Rolls the subpages of a selected page, or the posts of a selected post type: image, excerpt, and button per slide.', 'ouachita-online' ),
 			)
 		);
 	}
 
 	public function widget( $args, $instance ) {
-		$parent   = isset( $instance['parent'] ) ? absint( $instance['parent'] ) : 0;
-		$interval = isset( $instance['interval'] ) ? absint( $instance['interval'] ) : 5;
-		$button   = isset( $instance['button'] ) && '' !== $instance['button'] ? $instance['button'] : __( 'Read More', 'ouachita-online' );
+		$parent_raw = $instance['parent'] ?? 0;
+		$interval   = isset( $instance['interval'] ) ? absint( $instance['interval'] ) : 5;
+		$button     = isset( $instance['button'] ) && '' !== $instance['button'] ? $instance['button'] : __( 'Read More', 'ouachita-online' );
 
-		if ( ! $parent ) {
-			return;
+		// Selection is either a page ID (legacy and page mode) or "cpt:{slug}".
+		if ( is_string( $parent_raw ) && 0 === strpos( $parent_raw, 'cpt:' ) ) {
+			$output = Subpage_Roller_Renderer::render( 0, $interval, $button, substr( $parent_raw, 4 ) );
+		} else {
+			$parent = absint( $parent_raw );
+			if ( ! $parent ) {
+				return;
+			}
+			$output = Subpage_Roller_Renderer::render( $parent, $interval, $button );
 		}
-
-		$output = Subpage_Roller_Renderer::render( $parent, $interval, $button );
 		if ( '' === $output ) {
 			return;
 		}
@@ -41,27 +46,30 @@ class Subpage_Roller_Widget extends WP_Widget {
 
 	public function form( $instance ) {
 		$title    = isset( $instance['title'] ) ? $instance['title'] : '';
-		$parent   = isset( $instance['parent'] ) ? absint( $instance['parent'] ) : 0;
+		$parent   = $instance['parent'] ?? 0;
 		$interval = isset( $instance['interval'] ) ? absint( $instance['interval'] ) : 5;
 		$button   = isset( $instance['button'] ) ? $instance['button'] : __( 'Read More', 'ouachita-online' );
+		$selected = is_numeric( $parent ) ? (string) (int) $parent : (string) $parent;
 		?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>"><?php esc_html_e( 'Title:', 'ouachita-online' ); ?></label>
 			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" type="text" value="<?php echo esc_attr( $title ); ?>">
 		</p>
 		<p>
-			<label for="<?php echo esc_attr( $this->get_field_id( 'parent' ) ); ?>"><?php esc_html_e( 'Parent page (its subpages roll):', 'ouachita-online' ); ?></label>
-			<?php
-			wp_dropdown_pages(
-				array(
-					'name'              => esc_attr( $this->get_field_name( 'parent' ) ),
-					'id'                => esc_attr( $this->get_field_id( 'parent' ) ),
-					'selected'          => (int) $parent,
-					'show_option_none'  => esc_html__( '— select a page —', 'ouachita-online' ),
-					'option_none_value' => 0,
-				)
-			);
-			?>
+			<label for="<?php echo esc_attr( $this->get_field_id( 'parent' ) ); ?>"><?php esc_html_e( 'Rolls:', 'ouachita-online' ); ?></label>
+			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'parent' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'parent' ) ); ?>">
+				<option value="0" <?php selected( $selected, '0' ); ?>><?php esc_html_e( '— select a page or post type —', 'ouachita-online' ); ?></option>
+				<optgroup label="<?php esc_attr_e( 'Pages', 'ouachita-online' ); ?>">
+					<?php foreach ( get_pages( array( 'sort_column' => 'menu_order post_title' ) ) as $roll_page ) : ?>
+					<option value="<?php echo (int) $roll_page->ID; ?>" <?php selected( $selected, (string) $roll_page->ID ); ?>><?php echo esc_html( $roll_page->post_title ); ?></option>
+					<?php endforeach; ?>
+				</optgroup>
+				<optgroup label="<?php esc_attr_e( 'Post Types', 'ouachita-online' ); ?>">
+					<?php foreach ( self::roller_post_types() as $pt ) : ?>
+					<option value="cpt:<?php echo esc_attr( $pt->name ); ?>" <?php selected( $selected, 'cpt:' . $pt->name ); ?>><?php echo esc_html( $pt->label ); ?></option>
+					<?php endforeach; ?>
+				</optgroup>
+			</select>
 		</p>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'interval' ) ); ?>"><?php esc_html_e( 'Seconds per slide:', 'ouachita-online' ); ?></label>
@@ -77,10 +85,31 @@ class Subpage_Roller_Widget extends WP_Widget {
 	public function update( $new_instance, $old_instance ) {
 		$instance          = array();
 		$instance['title']    = sanitize_text_field( $new_instance['title'] );
-		$instance['parent']   = absint( $new_instance['parent'] );
+
+		// "cpt:{slug}" survives when the post type exists; anything else is a page ID.
+		$parent_raw = sanitize_text_field( $new_instance['parent'] );
+		if ( preg_match( '/^cpt:([a-z0-9_\-]+)$/', $parent_raw, $m ) && post_type_exists( $m[1] ) ) {
+			$instance['parent'] = 'cpt:' . $m[1];
+		} else {
+			$instance['parent'] = absint( $parent_raw );
+		}
+
 		$instance['interval'] = min( 60, max( 2, absint( $new_instance['interval'] ) ) );
 		$instance['button']   = sanitize_text_field( $new_instance['button'] );
 
 		return $instance;
+	}
+
+	/** Public, non-builtin post types offered in the roller dropdown. */
+	private static function roller_post_types(): array {
+		$types = get_post_types( array( 'public' => true, '_builtin' => false ), 'objects' );
+		unset( $types['attachment'] );
+		uasort(
+			$types,
+			static function ( $a, $b ) {
+				return strcasecmp( $a->label, $b->label );
+			}
+		);
+		return $types;
 	}
 }

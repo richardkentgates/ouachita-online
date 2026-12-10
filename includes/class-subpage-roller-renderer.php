@@ -6,17 +6,39 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Subpage_Roller_Renderer {
 
-	public static function render( int $parent_id, int $interval, string $button_label ): string {
-		$children = get_posts(
-			array(
-				'post_type'      => 'any',
-				'post_parent'    => $parent_id,
-				'post_status'    => 'publish',
-				'orderby'        => 'menu_order title',
-				'order'          => 'ASC',
-				'posts_per_page' => -1,
-			)
-		);
+	/**
+	 * @param int    $parent_id    Page whose subpages roll (page mode).
+	 * @param int    $interval     Seconds per slide.
+	 * @param string $button_label Slide button label.
+	 * @param string $cpt          Post type slug whose posts roll (CPT mode);
+	 *                              when set, $parent_id is ignored.
+	 */
+	public static function render( int $parent_id, int $interval, string $button_label, string $cpt = '' ): string {
+		if ( '' !== $cpt ) {
+			if ( ! post_type_exists( $cpt ) ) {
+				return '';
+			}
+			$children = get_posts(
+				array(
+					'post_type'      => $cpt,
+					'post_status'    => 'publish',
+					'orderby'        => 'menu_order title',
+					'order'          => 'ASC',
+					'posts_per_page' => -1,
+				)
+			);
+		} else {
+			$children = get_posts(
+				array(
+					'post_type'      => 'any',
+					'post_parent'    => $parent_id,
+					'post_status'    => 'publish',
+					'orderby'        => 'menu_order title',
+					'order'          => 'ASC',
+					'posts_per_page' => -1,
+				)
+			);
+		}
 
 		if ( empty( $children ) ) {
 			return '';
