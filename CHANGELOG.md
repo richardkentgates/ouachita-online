@@ -20,6 +20,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   markup. Page selections and the `[subpage_roller]` shortcode are
   unchanged; `update()` validates the slug against `post_type_exists()`.
 
+## [2.0.5] - 2026-12-10
+
+### Changed
+- Auto-incremented version from 2.0.4 to 2.0.5
 ## [2.0.4] - 2026-12-08
 
 ### Changed
