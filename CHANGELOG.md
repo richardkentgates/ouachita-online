@@ -11,6 +11,15 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 
 
+## [Unreleased]
+
+### Added
+- Subpage Roller widget source dropdown gained a **Post Types** optgroup:
+  alongside pages, every public non-builtin CPT can be selected (value
+  `cpt:{slug}`); the renderer rolls that type's posts with the same slide
+  markup. Page selections and the `[subpage_roller]` shortcode are
+  unchanged; `update()` validates the slug against `post_type_exists()`.
+
 ## [2.0.4] - 2026-12-08
 
 ### Changed
